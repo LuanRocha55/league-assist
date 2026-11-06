@@ -1,0 +1,14 @@
+{
+  "appId": "com.luanrocha.lolproassistant",
+  "appName": "LoL Pro Assistant",
+  "webDir": "dist",
+  "plugins": {
+    "electron": {
+      "customPreload": {
+        "path": "electron/src/preload.ts"
+      },
+      "customUrl": "http://localhost:8080",
+      "openDevTools": false
+    }
+  }
+}
