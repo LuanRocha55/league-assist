@@ -2,6 +2,8 @@
 
 Assistente para League of Legends: overlay com timers de objetivos, feitiços de invocador, builds rápidas e estatísticas da partida.
 
+**Abrir no navegador:** https://luanrocha55.github.io/league-assist/#/dashboard (no navegador funciona o painel com timers manuais; o overlay é só na versão de desktop)
+
 > Recuperado do backup de 27/02/2026 (SharePoint). Projeto pausado.
 
 ## Versões

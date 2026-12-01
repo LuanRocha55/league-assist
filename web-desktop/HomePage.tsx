@@ -1,10 +1,19 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 
 const HomePage: React.FC = () => {
+  const navigate = useNavigate();
+  // @ts-ignore - A API do Electron é injetada pelo preload.ts
+  const electronAPI = window.electronAPI;
+
   const handleLaunchOverlay = () => {
-    // Esta função irá se comunicar com o Electron para abrir a janela de overlay
-    // @ts-ignore - A API do Electron será injetada pelo preload.ts
-    window.electronAPI.launchOverlay();
+    if (electronAPI) {
+      // No app de desktop: abre a janela de overlay
+      electronAPI.launchOverlay();
+    } else {
+      // No navegador não há overlay: abre o painel
+      navigate('/dashboard');
+    }
   };
 
   return (
@@ -22,7 +31,7 @@ const HomePage: React.FC = () => {
           border: 'none',
           borderRadius: '5px'
         }}>
-        Iniciar Assistente no Jogo (Overlay)
+        {electronAPI ? 'Iniciar Assistente no Jogo (Overlay)' : 'Abrir o painel'}
       </button>
     </div>
   );
