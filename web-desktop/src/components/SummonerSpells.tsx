@@ -1,285 +1,136 @@
-import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Keyboard } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
-import { GameImage } from '@/components/ui/game-image';
 import { ImageService, type GameImageData } from '@/services/ImageService';
+import { formatClock } from '@/context/GameClock';
 
-interface SummonerSpell {
-  id: string;
-  name: string;
-  cooldown: number; // in seconds
-  isActive: boolean;
-  endTime?: number;
-}
-
-const summonerSpells: SummonerSpell[] = [
-  { id: 'SummonerFlash', name: 'Flash', cooldown: 300, isActive: false }, // 5 minutes
-  { id: 'SummonerTeleport', name: 'Teleport', cooldown: 360, isActive: false }, // 6 minutes
-  { id: 'SummonerBarrier', name: 'Barrier', cooldown: 180, isActive: false }, // 3 minutes
-  { id: 'SummonerDot', name: 'Ignite', cooldown: 180, isActive: false }, // 3 minutes
-  { id: 'SummonerHeal', name: 'Heal', cooldown: 240, isActive: false }, // 4 minutes
+/** Feitiços disponíveis no Summoner's Rift. Nome e recarga reais vêm do Data Dragon (pt_BR) quando há internet. */
+const SPELLS = [
+  { id: 'SummonerFlash', name: 'Flash', cooldown: 300 },
+  { id: 'SummonerTeleport', name: 'Teleporte', cooldown: 360 },
+  { id: 'SummonerDot', name: 'Incendiar', cooldown: 180 },
+  { id: 'SummonerHeal', name: 'Curar', cooldown: 240 },
+  { id: 'SummonerBarrier', name: 'Barreira', cooldown: 180 },
+  { id: 'SummonerExhaust', name: 'Exaustão', cooldown: 240 },
+  { id: 'SummonerHaste', name: 'Fantasma', cooldown: 240 },
+  { id: 'SummonerBoost', name: 'Purificar', cooldown: 240 },
+  { id: 'SummonerSmite', name: 'Golpear', cooldown: 15 },
 ];
 
-export function SummonerSpells() {
-  const [playerSpells, setPlayerSpells] = useState<SummonerSpell[]>([]);
-  const [enemySpells, setEnemySpells] = useState<SummonerSpell[]>([]);
-  const [currentTime, setCurrentTime] = useState(Date.now());
-  const [showHotkeys, setShowHotkeys] = useState(false);
-  const [spellImages, setSpellImages] = useState<Map<string, GameImageData>>(new Map());
+type Side = 'player' | 'enemy';
+interface Slot { spellId: string; readyAt?: number }
+
+const DEFAULTS: Record<Side, Slot[]> = {
+  player: [{ spellId: 'SummonerFlash' }, { spellId: 'SummonerTeleport' }],
+  enemy: [{ spellId: 'SummonerFlash' }, { spellId: 'SummonerDot' }],
+};
+const KEYS: Record<Side, string[]> = { player: ['Q', 'W'], enemy: ['A', 'S'] };
+const STORAGE_KEY = 'league-assist:feiticos';
+
+function loadSlots(): Record<Side, Slot[]> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved?.player?.length === 2 && saved?.enemy?.length === 2) {
+      // Recargas em andamento não sobrevivem a um recarregamento da página
+      const strip = (s: Slot[]) => s.map(({ spellId }) => ({ spellId: SPELLS.some((x) => x.id === spellId) ? spellId : 'SummonerFlash' }));
+      return { player: strip(saved.player), enemy: strip(saved.enemy) };
+    }
+  } catch { /* usa o padrão */ }
+  return DEFAULTS;
+}
+
+function SpellIcon({ url, name, dim }: { url?: string; name: string; dim: boolean }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [url]);
+  const cls = `w-10 h-10 shrink-0 border border-primary/40 transition ${dim ? 'grayscale opacity-50' : ''}`;
+  if (!url || failed) {
+    return <div className={`${cls} grid place-items-center bg-secondary font-display text-lg text-primary`} aria-hidden>{name[0]}</div>;
+  }
+  return <img src={url} alt="" className={cls} onError={() => setFailed(true)} draggable={false} />;
+}
+
+export function SummonerSpells({ compact = false }: { compact?: boolean }) {
+  const [slots, setSlots] = useState(loadSlots);
+  const [remote, setRemote] = useState<Map<string, GameImageData>>(new Map());
+  const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
-    // Initialize with Flash and Teleport for player
-    setPlayerSpells([
-      { ...summonerSpells[0], isActive: false }, // Flash
-      { ...summonerSpells[1], isActive: false }, // Teleport
-    ]);
-    
-    // Initialize with Flash and Ignite for enemy
-    setEnemySpells([
-      { ...summonerSpells[0], isActive: false }, // Flash
-      { ...summonerSpells[3], isActive: false }, // Ignite
-    ]);
-
-    // Load spell images
-    loadSpellImages();
-    
-    // Preload critical game images
-    ImageService.preloadCriticalImages();
+    ImageService.getSummonerSpells()
+      .then((list) => setRemote(new Map(list.filter((s) => s.url).map((s) => [s.id, s]))))
+      .catch(() => {});
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
   }, []);
 
-  const loadSpellImages = async () => {
-    try {
-      const images = await ImageService.getSummonerSpells();
-      const imageMap = new Map<string, GameImageData>();
-      
-      images.forEach(img => {
-        imageMap.set(img.name.toLowerCase(), img);
-        imageMap.set(img.id.toLowerCase(), img);
-      });
-      
-      setSpellImages(imageMap);
-    } catch (error) {
-      console.error('Failed to load spell images:', error);
-    }
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(slots));
+  }, [slots]);
+
+  const info = (spellId: string) => {
+    const base = SPELLS.find((s) => s.id === spellId) ?? SPELLS[0];
+    const r = remote.get(spellId);
+    return { name: r?.name || base.name, cooldown: r?.cooldown || base.cooldown, url: r?.url };
   };
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentTime(Date.now());
-    }, 1000);
+  const update = (side: Side, i: number, patch: Partial<Slot>) =>
+    setSlots((p) => ({ ...p, [side]: p[side].map((s, j) => (j === i ? { ...s, ...patch } : s)) }));
 
-    return () => clearInterval(interval);
-  }, []);
-
-  // Auto-reset expired timers
-  useEffect(() => {
-    setPlayerSpells(prev => prev.map(spell => {
-      if (spell.isActive && spell.endTime && currentTime >= spell.endTime) {
-        return { ...spell, isActive: false, endTime: undefined };
-      }
-      return spell;
-    }));
-    
-    setEnemySpells(prev => prev.map(spell => {
-      if (spell.isActive && spell.endTime && currentTime >= spell.endTime) {
-        return { ...spell, isActive: false, endTime: undefined };
-      }
-      return spell;
-    }));
-  }, [currentTime]);
+  const use = (side: Side, i: number) => {
+    const s = slots[side][i];
+    if (!s) return;
+    update(side, i, { readyAt: Date.now() + info(s.spellId).cooldown * 1000 });
+  };
 
   useKeyboardShortcuts({
-    onPlayerSpellUsed: (spellIndex) => {
-      if (playerSpells[spellIndex]) {
-        startCooldown(playerSpells[spellIndex].id, true);
-      }
-    },
-    onEnemySpellUsed: (spellIndex) => {
-      if (enemySpells[spellIndex]) {
-        startCooldown(enemySpells[spellIndex].id, false);
-      }
-    }
+    onPlayerSpellUsed: (i) => use('player', i),
+    onEnemySpellUsed: (i) => use('enemy', i),
   });
 
-  const startCooldown = (spellId: string, isPlayer: boolean) => {
-    const now = Date.now();
-    const updateSpells = (prev: SummonerSpell[]) =>
-      prev.map(spell =>
-        spell.id === spellId
-          ? { ...spell, isActive: true, endTime: now + (spell.cooldown * 1000) }
-          : spell
-      );
-
-    if (isPlayer) {
-      setPlayerSpells(updateSpells);
-    } else {
-      setEnemySpells(updateSpells);
-    }
-  };
-
-  const resetCooldown = (spellId: string, isPlayer: boolean) => {
-    const updateSpells = (prev: SummonerSpell[]) =>
-      prev.map(spell =>
-        spell.id === spellId
-          ? { ...spell, isActive: false, endTime: undefined }
-          : spell
-      );
-
-    if (isPlayer) {
-      setPlayerSpells(updateSpells);
-    } else {
-      setEnemySpells(updateSpells);
-    }
-  };
-
-  const getTimeRemaining = (endTime: number) => {
-    const remaining = Math.max(0, endTime - currentTime);
-    const minutes = Math.floor(remaining / 60000);
-    const seconds = Math.floor((remaining % 60000) / 1000);
-    return remaining > 0 ? `${minutes}:${seconds.toString().padStart(2, '0')}` : 'Ready!';
-  };
-
-  const getSpellImageUrl = (spellId: string, spellName: string): string => {
-    const image = spellImages.get(spellId.toLowerCase()) || spellImages.get(spellName.toLowerCase());
-    return image?.url || '/placeholder.svg';
-  };
-
-  const SpellTracker = ({ 
-    spells, 
-    title, 
-    isPlayer, 
-    titleColor 
-  }: { 
-    spells: SummonerSpell[]; 
-    title: string; 
-    isPlayer: boolean;
-    titleColor: string;
-  }) => (
+  const renderColumn = (side: Side, title: string, tone: string) => (
     <div>
-      <h3 className={`font-medium mb-2 ${titleColor}`}>{title}</h3>
-      <div className="space-y-2">
-        {spells.map((spell) => {
-          const isReady = !spell.isActive || (spell.endTime && currentTime >= spell.endTime);
-          const timeRemaining = spell.endTime ? spell.endTime - currentTime : 0;
-          const isCloseToReady = timeRemaining > 0 && timeRemaining <= 10000; // 10 seconds
-          
+      <h3 className={`text-sm font-semibold mb-2 ${tone}`} style={{ fontFamily: 'inherit', letterSpacing: 0 }}>{title}</h3>
+      <ul className="space-y-2">
+        {slots[side].map((slot, i) => {
+          const sp = info(slot.spellId);
+          const remaining = slot.readyAt ? Math.ceil((slot.readyAt - now) / 1000) : 0;
+          const cooling = remaining > 0;
+          const soon = cooling && remaining <= 10;
           return (
-            <div
-              key={`${isPlayer ? 'player' : 'enemy'}-${spell.id}`}
-              className={`flex items-center justify-between p-2 rounded-lg border transition-all ${
-                isReady
-                  ? isPlayer 
-                    ? 'border-success bg-success/20 glow-green' 
-                    : 'border-destructive bg-destructive/20 glow-red'
-                  : isCloseToReady
-                  ? 'border-warning bg-warning/20 animate-pulse'
-                  : 'border-border bg-muted/30'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <GameImage
-                  src={getSpellImageUrl(spell.id, spell.name)}
-                  alt={spell.name}
-                  size="sm"
-                  glow={isReady}
-                  className={`transition-colors ${
-                    isReady ? (isPlayer ? 'border-success/50' : 'border-destructive/50') : 
-                    isCloseToReady ? 'border-warning/50' :
-                    'border-border opacity-60'
-                  }`}
-                />
-                <span className="font-medium text-sm">{spell.name}</span>
+            <li key={i} className={`flex items-center gap-2.5 p-2 border transition ${soon ? 'border-warning/70 bg-warning/10' : cooling ? 'border-border bg-background/60' : 'border-border bg-background/30'}`}>
+              <button onClick={() => (cooling ? update(side, i, { readyAt: undefined }) : use(side, i))} className="relative" title={cooling ? 'Cancelar recarga' : 'Marcar como usado'}>
+                <SpellIcon url={sp.url} name={sp.name} dim={cooling} />
+                <kbd className="keycap !h-5 !min-w-[1.25rem] !text-[10px] absolute -bottom-1.5 -right-1.5">{KEYS[side][i]}</kbd>
+              </button>
+              <div className="flex-1 min-w-0">
+                <select
+                  aria-label={`Feitiço ${i + 1} (${title})`}
+                  value={slot.spellId}
+                  onChange={(e) => update(side, i, { spellId: e.target.value, readyAt: undefined })}
+                  className="w-full bg-transparent text-sm font-medium text-foreground outline-none cursor-pointer truncate"
+                >
+                  {SPELLS.map((s) => (
+                    <option key={s.id} value={s.id} className="bg-card">{info(s.id).name}</option>
+                  ))}
+                </select>
+                <div className="text-[11px] text-muted-foreground tabular">recarga {formatClock(sp.cooldown)}</div>
               </div>
-              
-              <div className="flex items-center gap-2">
-                {spell.isActive && spell.endTime && (
-                  <div className="text-center">
-                    <div className={`font-mono text-lg font-bold ${
-                      isReady ? (isPlayer ? 'text-success' : 'text-destructive') : 
-                      isCloseToReady ? 'text-warning' :
-                      'text-muted-foreground'
-                    }`}>
-                      {isReady ? 'UP!' : getTimeRemaining(spell.endTime)}
-                    </div>
-                  </div>
-                )}
-                
-                <div className="flex gap-1">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => startCooldown(spell.id, isPlayer)}
-                    disabled={spell.isActive && !isReady}
-                    className="min-w-[50px] h-8 text-xs"
-                  >
-                    Use
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => resetCooldown(spell.id, isPlayer)}
-                    className="min-w-[50px] h-8 text-xs"
-                  >
-                    Reset
-                  </Button>
-                </div>
-              </div>
-            </div>
+              <span className={`num text-xl min-w-[3.5rem] text-right ${soon ? 'text-warning' : cooling ? 'text-foreground' : side === 'player' ? 'text-accent' : 'text-destructive'}`}>
+                {cooling ? formatClock(remaining) : 'Pronto'}
+              </span>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 
   return (
-    <Card className="p-4 bg-gradient-to-br from-card to-card/50 border-primary/20">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold text-primary">Summoner Spells</h2>
-        <button
-          onClick={() => setShowHotkeys(!showHotkeys)}
-          className="p-1 text-muted-foreground hover:text-primary transition-colors"
-          title="Show/Hide Hotkeys"
-        >
-          <Keyboard className="w-4 h-4" />
-        </button>
+    <section className={`panel ${compact ? 'p-3' : 'p-5'}`} aria-labelledby="titulo-feiticos">
+      <h2 id="titulo-feiticos" className="panel-title">Feitiços de invocador</h2>
+      {!compact && <p className="text-xs text-muted-foreground mt-1">Clique no ícone (ou use a tecla) quando o feitiço for usado. Troque o feitiço pelo nome.</p>}
+      <div className={`mt-4 grid gap-4 ${compact ? '' : 'md:grid-cols-2'}`}>
+        {renderColumn('player', 'Seus', 'text-accent')}
+        {renderColumn('enemy', 'Do adversário de rota', 'text-destructive')}
       </div>
-      
-      {showHotkeys && (
-        <div className="mb-4 p-2 bg-muted/50 rounded-md text-xs text-muted-foreground">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <div className="font-semibold mb-1">Your Spells:</div>
-              <div className="space-y-1">
-                <div><kbd className="px-1 bg-background rounded">Q</kbd> First Spell</div>
-                <div><kbd className="px-1 bg-background rounded">W</kbd> Second Spell</div>
-              </div>
-            </div>
-            <div>
-              <div className="font-semibold mb-1">Enemy Spells:</div>
-              <div className="space-y-1">
-                <div><kbd className="px-1 bg-background rounded">A</kbd> First Spell</div>
-                <div><kbd className="px-1 bg-background rounded">S</kbd> Second Spell</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-      <div className="grid md:grid-cols-2 gap-4">
-        <SpellTracker 
-          spells={playerSpells} 
-          title="Your Spells" 
-          isPlayer={true}
-          titleColor="text-success"
-        />
-        <SpellTracker 
-          spells={enemySpells} 
-          title="Enemy Spells" 
-          isPlayer={false}
-          titleColor="text-destructive"
-        />
-      </div>
-    </Card>
+    </section>
   );
 }

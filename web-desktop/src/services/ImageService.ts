@@ -6,6 +6,7 @@ export interface GameImageData {
   name: string;
   url: string;
   category: 'champion' | 'item' | 'spell' | 'rune';
+  cooldown?: number;
 }
 
 export class ImageService {
@@ -61,7 +62,7 @@ export class ImageService {
 
     try {
       const patch = await this.getCurrentPatch();
-      const response = await fetch(`${this.DATA_DRAGON_URL}/${patch}/data/en_US/summoner.json`);
+      const response = await fetch(`${this.DATA_DRAGON_URL}/${patch}/data/pt_BR/summoner.json`);
       const data = await response.json();
 
       const spells: GameImageData[] = Object.values(data.data).map((spell: any) => ({
@@ -69,6 +70,7 @@ export class ImageService {
         name: spell.name,
         url: `${this.DATA_DRAGON_URL}/${patch}/img/spell/${spell.image.full}`,
         category: 'spell' as const,
+        cooldown: Array.isArray(spell.cooldown) ? Number(spell.cooldown[0]) : undefined,
       }));
 
       this.setCache(cacheKey, spells);
@@ -87,7 +89,7 @@ export class ImageService {
 
     try {
       const patch = await this.getCurrentPatch();
-      const response = await fetch(`${this.DATA_DRAGON_URL}/${patch}/data/en_US/runesReforged.json`);
+      const response = await fetch(`${this.DATA_DRAGON_URL}/${patch}/data/pt_BR/runesReforged.json`);
       const data = await response.json();
 
       const runes: GameImageData[] = [];
@@ -163,24 +165,24 @@ export class ImageService {
   // Fallback data for when API fails
   private static getFallbackSummonerSpells(): GameImageData[] {
     return [
-      { id: 'SummonerFlash', name: 'Flash', url: '/placeholder.svg', category: 'spell' },
-      { id: 'SummonerTeleport', name: 'Teleport', url: '/placeholder.svg', category: 'spell' },
-      { id: 'SummonerIgnite', name: 'Ignite', url: '/placeholder.svg', category: 'spell' },
-      { id: 'SummonerHeal', name: 'Heal', url: '/placeholder.svg', category: 'spell' },
-      { id: 'SummonerBarrier', name: 'Barrier', url: '/placeholder.svg', category: 'spell' },
-      { id: 'SummonerExhaust', name: 'Exhaust', url: '/placeholder.svg', category: 'spell' },
-      { id: 'SummonerGhost', name: 'Ghost', url: '/placeholder.svg', category: 'spell' },
-      { id: 'SummonerCleanse', name: 'Cleanse', url: '/placeholder.svg', category: 'spell' },
+      { id: 'SummonerFlash', name: 'Flash', url: '', category: 'spell' },
+      { id: 'SummonerTeleport', name: 'Teleport', url: '', category: 'spell' },
+      { id: 'SummonerIgnite', name: 'Ignite', url: '', category: 'spell' },
+      { id: 'SummonerHeal', name: 'Heal', url: '', category: 'spell' },
+      { id: 'SummonerBarrier', name: 'Barrier', url: '', category: 'spell' },
+      { id: 'SummonerExhaust', name: 'Exhaust', url: '', category: 'spell' },
+      { id: 'SummonerGhost', name: 'Ghost', url: '', category: 'spell' },
+      { id: 'SummonerCleanse', name: 'Cleanse', url: '', category: 'spell' },
     ];
   }
 
   private static getFallbackRunes(): GameImageData[] {
     return [
-      { id: '8000', name: 'Precision', url: '/placeholder.svg', category: 'rune' },
-      { id: '8100', name: 'Domination', url: '/placeholder.svg', category: 'rune' },
-      { id: '8200', name: 'Sorcery', url: '/placeholder.svg', category: 'rune' },
-      { id: '8300', name: 'Resolve', url: '/placeholder.svg', category: 'rune' },
-      { id: '8400', name: 'Inspiration', url: '/placeholder.svg', category: 'rune' },
+      { id: '8000', name: 'Precision', url: '', category: 'rune' },
+      { id: '8100', name: 'Domination', url: '', category: 'rune' },
+      { id: '8200', name: 'Sorcery', url: '', category: 'rune' },
+      { id: '8300', name: 'Resolve', url: '', category: 'rune' },
+      { id: '8400', name: 'Inspiration', url: '', category: 'rune' },
     ];
   }
 

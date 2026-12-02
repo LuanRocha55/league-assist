@@ -1,12 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Monitor, Settings, X, Move, Minimize2, Maximize2 } from 'lucide-react';
+import { X, Move, Minimize2, Maximize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface OverlayManagerProps {
-  renderContent: (compact?: boolean) => React.ReactNode;
+  renderContent: (compact: boolean, enterOverlay: () => void) => React.ReactNode;
   className?: string;
 }
 
@@ -95,15 +93,13 @@ export function OverlayManager({ renderContent, className }: OverlayManagerProps
   };
 
   const OverlayControls = () => (
-    <div className="flex items-center justify-between p-2 bg-muted/50 border-b border-border">
+    <div className="flex items-center justify-between p-2 bg-card border-b border-border">
       <div 
         className="flex items-center gap-2 cursor-move select-none"
         onMouseDown={handleMouseDown}
       >
         <Move className="w-4 h-4 text-muted-foreground" />
-        <Badge variant="outline" className="text-xs">
-          LoL Pro Assistant
-        </Badge>
+        <span className="font-display text-sm text-primary">League Assist</span>
       </div>
       
       <div className="flex items-center gap-1">
@@ -112,7 +108,7 @@ export function OverlayManager({ renderContent, className }: OverlayManagerProps
           size="icon"
           className="h-6 w-6"
           onClick={() => setMode(mode === 'minimal' ? 'overlay' : 'minimal')}
-          title={mode === 'minimal' ? 'Expand' : 'Minimize'}
+          title={mode === 'minimal' ? 'Expandir' : 'Recolher'}
         >
           {mode === 'minimal' ? <Maximize2 className="w-3 h-3" /> : <Minimize2 className="w-3 h-3" />}
         </Button>
@@ -122,7 +118,7 @@ export function OverlayManager({ renderContent, className }: OverlayManagerProps
           size="icon"
           className="h-6 w-6"
           onClick={() => setMode('normal')}
-          title="Exit overlay"
+          title="Voltar ao painel completo"
         >
           <X className="w-3 h-3" />
         </Button>
@@ -130,38 +126,10 @@ export function OverlayManager({ renderContent, className }: OverlayManagerProps
     </div>
   );
 
-  const ModeToggle = () => (
-    <div className="fixed top-4 right-4 z-50">
-      <Card className="p-2 bg-card/95 backdrop-blur-md border shadow-lg">
-        <div className="flex gap-2">
-          <Button
-            variant={mode === 'normal' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setMode('normal')}
-          >
-            <Monitor className="w-4 h-4 mr-1" />
-            Normal
-          </Button>
-          <Button
-            variant={mode === 'overlay' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setMode('overlay')}
-          >
-            <Settings className="w-4 h-4 mr-1" />
-            Overlay
-          </Button>
-        </div>
-      </Card>
-    </div>
-  );
-
   // Render normal mode (full page layout)
   if (mode === 'normal') {
     return (
-      <>
-        <ModeToggle />
-        {renderContent(false)}
-      </>
+      <>{renderContent(false, () => setMode('overlay'))}</>
     );
   }
 
@@ -170,7 +138,7 @@ export function OverlayManager({ renderContent, className }: OverlayManagerProps
     <>
       <div
         className={cn(
-          'fixed bg-card/95 backdrop-blur-md border border-border shadow-xl rounded-lg overflow-hidden transition-all duration-200',
+          'fixed bg-background/95 backdrop-blur-md border border-primary/40 shadow-card overflow-hidden transition-all duration-200',
           className
         )}
         style={{ 
@@ -188,7 +156,7 @@ export function OverlayManager({ renderContent, className }: OverlayManagerProps
           'overflow-y-auto',
           mode === 'minimal' ? 'p-2 max-h-32' : 'p-4'
         )}>
-          {renderContent(true)}
+          {renderContent(true, () => setMode('overlay'))}
         </div>
       </div>
     </>

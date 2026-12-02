@@ -2,72 +2,65 @@
 @tailwind components;
 @tailwind utilities;
 
-/* League of Legends inspired design system
-All colors MUST be HSL.
-*/
+/* League Assist: paleta inspirada no cliente do jogo (azul-noite, dourado e azul hextech).
+   Todas as cores em HSL. */
+
+@font-face {
+  font-family: "Marcellus";
+  src: url("./assets/fonts/Marcellus-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 
 @layer base {
   :root {
-    /* LoL inspired color palette */
-    --background: 210 30% 8%;
-    --foreground: 45 100% 85%;
-    
-    /* Primary - LoL Gold */
-    --primary: 45 95% 50%;
-    --primary-foreground: 210 30% 8%;
-    
-    /* Secondary - LoL Blue */
-    --secondary: 200 100% 25%;
-    --secondary-foreground: 45 100% 85%;
-    
-    /* Card - Dark with blue tint */
-    --card: 210 25% 12%;
-    --card-foreground: 45 100% 85%;
-    
-    /* Muted - Darker variant */
-    --muted: 210 20% 15%;
-    --muted-foreground: 45 50% 70%;
-    
-    /* Accent - Bright blue */
-    --accent: 200 100% 50%;
-    --accent-foreground: 210 30% 8%;
-    
-    /* Destructive - Red for enemy/danger */
-    --destructive: 0 100% 60%;
-    --destructive-foreground: 45 100% 85%;
-    
-    /* Success - Green for allies/positive */
-    --success: 120 100% 40%;
-    --success-foreground: 45 100% 85%;
-    
-    /* Borders and inputs */
-    --border: 210 25% 20%;
-    --input: 210 25% 15%;
-    --ring: 45 95% 50%;
-    
-    /* Popover */
-    --popover: 210 25% 12%;
-    --popover-foreground: 45 100% 85%;
-    
-    /* Custom LoL gradients */
-    --gradient-gold: linear-gradient(135deg, hsl(45 95% 50%), hsl(35 85% 45%));
-    --gradient-blue: linear-gradient(135deg, hsl(200 100% 50%), hsl(220 100% 40%));
-    --gradient-dark: linear-gradient(135deg, hsl(210 30% 8%), hsl(210 25% 12%));
-    
-    /* Shadows with LoL glow effects */
-    --shadow-gold: 0 0 20px hsl(45 95% 50% / 0.3);
-    --shadow-blue: 0 0 20px hsl(200 100% 50% / 0.3);
-    --shadow-card: 0 8px 32px hsl(210 30% 8% / 0.8);
-    
-    /* Warning colors for close-to-ready states */
-    --warning: 38 92% 50%;
-    --warning-foreground: 48 96% 89%;
-    
-    /* Border radius */
-    --radius: 0.75rem;
-    
-    /* Transitions */
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --background: 214 60% 5%;      /* #050b14 */
+    --foreground: 40 45% 88%;      /* #f0e6d2 creme */
+
+    --primary: 40 42% 61%;         /* #c8aa6e dourado */
+    --primary-foreground: 214 60% 6%;
+
+    --secondary: 210 40% 14%;
+    --secondary-foreground: 40 45% 88%;
+
+    --card: 212 52% 9%;            /* #0b1623 */
+    --card-foreground: 40 45% 88%;
+
+    --muted: 212 40% 12%;
+    --muted-foreground: 42 8% 59%; /* #a09b8c */
+
+    --accent: 176 90% 41%;         /* #0ac8b9 hextech */
+    --accent-foreground: 214 60% 6%;
+
+    --destructive: 350 78% 58%;    /* #e84057 */
+    --destructive-foreground: 40 45% 95%;
+
+    --success: 176 90% 41%;
+    --success-foreground: 214 60% 6%;
+
+    --warning: 38 92% 56%;
+    --warning-foreground: 214 60% 6%;
+
+    --border: 210 30% 19%;         /* #1e2d3d */
+    --input: 212 45% 11%;
+    --ring: 40 42% 61%;
+
+    --popover: 212 52% 9%;
+    --popover-foreground: 40 45% 88%;
+
+    --gold-dim: 37 50% 31%;        /* #785a28 */
+
+    --gradient-gold: linear-gradient(180deg, hsl(40 52% 66%), hsl(37 50% 42%));
+    --gradient-blue: linear-gradient(135deg, hsl(176 90% 41%), hsl(196 80% 35%));
+    --gradient-dark: linear-gradient(180deg, hsl(212 52% 10%), hsl(214 60% 6%));
+
+    --shadow-gold: 0 0 0 1px hsl(40 42% 61% / 0.5), 0 0 18px hsl(40 42% 61% / 0.25);
+    --shadow-blue: 0 0 0 1px hsl(176 90% 41% / 0.5), 0 0 18px hsl(176 90% 41% / 0.25);
+    --shadow-card: 0 12px 40px hsl(214 60% 3% / 0.6);
+
+    --radius: 0.25rem;
+    --chamfer: 10px;
   }
 }
 
@@ -75,67 +68,108 @@ All colors MUST be HSL.
   * {
     @apply border-border;
   }
-  
+
+  html {
+    color-scheme: dark;
+  }
+
   body {
-    @apply bg-background text-foreground font-sans;
-    background-image: radial-gradient(circle at 25% 25%, hsl(210 25% 12% / 0.5) 0%, transparent 50%),
-                      radial-gradient(circle at 75% 75%, hsl(200 100% 25% / 0.3) 0%, transparent 50%);
+    @apply bg-background text-foreground;
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background-image:
+      radial-gradient(1200px 600px at 80% -10%, hsl(196 70% 18% / 0.35), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, hsl(37 50% 25% / 0.18), transparent 60%);
+    background-attachment: fixed;
   }
-  
-  /* Custom scrollbar */
-  ::-webkit-scrollbar {
-    width: 8px;
+
+  h1, h2, h3, .font-display {
+    font-family: "Marcellus", "Times New Roman", serif;
+    letter-spacing: 0.02em;
   }
-  
-  ::-webkit-scrollbar-track {
-    background: hsl(var(--muted));
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
-  
-  ::-webkit-scrollbar-thumb {
-    background: hsl(var(--primary));
-    border-radius: 4px;
+
+  /* Números (relógios, placares): sans com algarismos de largura fixa.
+     A Marcellus tem algarismos antigos (0 parece O, 1 parece I). */
+  .num {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-variant-numeric: tabular-nums lining-nums;
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
-  
-  ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--accent));
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: hsl(var(--background)); }
+  ::-webkit-scrollbar-thumb { background: hsl(var(--gold-dim)); }
+  ::-webkit-scrollbar-thumb:hover { background: hsl(var(--primary)); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
 @layer components {
-  /* Glow animations */
-  .glow-gold {
-    box-shadow: var(--shadow-gold);
-    animation: pulse-gold 2s ease-in-out infinite alternate;
+  /* Painel com cantos chanfrados e filete dourado, no espírito do cliente do jogo */
+  .panel {
+    position: relative;
+    background: linear-gradient(180deg, hsl(212 52% 10%), hsl(214 58% 7%));
+    clip-path: polygon(
+      var(--chamfer) 0, 100% 0, 100% calc(100% - var(--chamfer)),
+      calc(100% - var(--chamfer)) 100%, 0 100%, 0 var(--chamfer)
+    );
   }
-  
-  .glow-blue {
-    box-shadow: var(--shadow-blue);
-    animation: pulse-blue 2s ease-in-out infinite alternate;
+  .panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    padding: 1px;
+    background: linear-gradient(180deg, hsl(40 42% 61% / 0.55), hsl(37 50% 31% / 0.35) 40%, hsl(210 30% 19%));
+    clip-path: inherit;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
   }
-  
-  .glow-green {
-    box-shadow: 0 0 20px hsl(var(--success) / 0.5), inset 0 0 20px hsl(var(--success) / 0.1);
+
+  .panel-title {
+    @apply font-display text-lg text-foreground;
   }
-  
-  .glow-red {
-    box-shadow: 0 0 20px hsl(var(--destructive) / 0.5), inset 0 0 20px hsl(var(--destructive) / 0.1);
+
+  /* Tecla de atalho */
+  .keycap {
+    @apply inline-flex min-w-[1.75rem] h-7 items-center justify-center px-1.5 text-xs font-semibold text-foreground tabular;
+    background: linear-gradient(180deg, hsl(212 40% 16%), hsl(212 45% 11%));
+    border: 1px solid hsl(210 30% 26%);
+    border-bottom-width: 3px;
+    border-radius: 4px;
   }
-  
-  @keyframes pulse-gold {
-    from {
-      box-shadow: 0 0 10px hsl(45 95% 50% / 0.3);
-    }
-    to {
-      box-shadow: 0 0 25px hsl(45 95% 50% / 0.6);
-    }
+
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 px-6 h-11 text-sm font-semibold uppercase tracking-wider text-primary-foreground transition;
+    background: var(--gradient-gold);
+    box-shadow: inset 0 1px 0 hsl(45 70% 80% / 0.6);
   }
-  
-  @keyframes pulse-blue {
-    from {
-      box-shadow: 0 0 10px hsl(200 100% 50% / 0.3);
-    }
-    to {
-      box-shadow: 0 0 25px hsl(200 100% 50% / 0.6);
-    }
+  .btn-gold:hover { filter: brightness(1.08); box-shadow: var(--shadow-gold); }
+
+  .btn-ghost-gold {
+    @apply inline-flex items-center justify-center gap-2 px-5 h-11 text-sm font-semibold text-primary transition;
+    border: 1px solid hsl(var(--primary) / 0.6);
   }
+  .btn-ghost-gold:hover { background: hsl(var(--primary) / 0.1); }
+
+  .glow-gold { box-shadow: var(--shadow-gold); }
+  .glow-blue { box-shadow: var(--shadow-blue); }
+  .glow-green { box-shadow: var(--shadow-blue); }
+  .glow-red { box-shadow: 0 0 0 1px hsl(var(--destructive) / 0.55), 0 0 18px hsl(var(--destructive) / 0.2); }
 }

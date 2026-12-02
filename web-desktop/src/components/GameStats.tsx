@@ -1,223 +1,123 @@
 import { useState } from 'react';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Plus, Minus, Users, Target, TrendingUp, Keyboard } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import { useGameClock } from '@/context/GameClock';
 
 interface PlayerStats {
   kills: number;
   deaths: number;
   assists: number;
   cs: number;
-  gold: number;
+}
+
+const ROLES = [
+  { id: 'top', name: 'Topo', key: '1' },
+  { id: 'jungle', name: 'Selva', key: '2' },
+  { id: 'mid', name: 'Meio', key: '3' },
+  { id: 'adc', name: 'Atirador', key: '4' },
+  { id: 'support', name: 'Suporte', key: '5' },
+] as const;
+
+const STAT_LABELS = { kills: 'Abates', deaths: 'Mortes', assists: 'Assist.' } as const;
+
+function Stepper({ value, onChange, label, tone }: { value: number; onChange: (v: number) => void; label: string; tone: string }) {
+  return (
+    <div className="text-center">
+      <div className="text-xs text-muted-foreground mb-1">{label}</div>
+      <div className="flex items-center justify-center gap-1.5">
+        <button className="w-7 h-7 grid place-items-center border border-border text-muted-foreground hover:text-foreground hover:border-primary/60 transition" onClick={() => onChange(Math.max(0, value - 1))} aria-label={`Diminuir ${label}`}>
+          <Minus className="w-3.5 h-3.5" />
+        </button>
+        <span className={`num text-3xl w-10 ${tone}`}>{value}</span>
+        <button className="w-7 h-7 grid place-items-center border border-border text-muted-foreground hover:text-foreground hover:border-primary/60 transition" onClick={() => onChange(value + 1)} aria-label={`Aumentar ${label}`}>
+          <Plus className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function GameStats() {
-  const [playerStats, setPlayerStats] = useState<PlayerStats>({
-    kills: 0,
-    deaths: 0,
-    assists: 0,
-    cs: 0,
-    gold: 0
-  });
+  const { elapsed } = useGameClock();
+  const [stats, setStats] = useState<PlayerStats>({ kills: 0, deaths: 0, assists: 0, cs: 0 });
+  const [enemyDeaths, setEnemyDeaths] = useState<Record<string, number>>({ top: 0, jungle: 0, mid: 0, adc: 0, support: 0 });
 
-  const [enemyDeaths, setEnemyDeaths] = useState<Record<string, number>>({
-    top: 0,
-    jungle: 0,
-    mid: 0,
-    adc: 0,
-    support: 0
-  });
-
-  const [showHotkeys, setShowHotkeys] = useState(false);
-  
-  const enemyRoles = ['top', 'jungle', 'mid', 'adc', 'support'];
-
-  const updateStat = (stat: keyof PlayerStats, increment: boolean) => {
-    setPlayerStats(prev => ({
-      ...prev,
-      [stat]: Math.max(0, prev[stat] + (increment ? 1 : -1))
-    }));
-  };
-
-  const updateEnemyDeath = (role: string, increment: boolean) => {
-    setEnemyDeaths(prev => ({
-      ...prev,
-      [role]: Math.max(0, prev[role] + (increment ? 1 : -1))
-    }));
-  };
+  const set = (k: keyof PlayerStats) => (v: number) => setStats((p) => ({ ...p, [k]: v }));
+  const bumpEnemy = (role: string, delta: number) =>
+    setEnemyDeaths((p) => ({ ...p, [role]: Math.max(0, p[role] + delta) }));
 
   useKeyboardShortcuts({
-    onEnemyDeath: (roleIndex) => {
-      if (enemyRoles[roleIndex]) {
-        updateEnemyDeath(enemyRoles[roleIndex], true);
-      }
-    }
+    onEnemyDeath: (i) => { if (ROLES[i]) bumpEnemy(ROLES[i].id, 1); },
   });
 
-  const kda = playerStats.deaths === 0 
-    ? (playerStats.kills + playerStats.assists).toFixed(1)
-    : ((playerStats.kills + playerStats.assists) / playerStats.deaths).toFixed(1);
-
-  const csPerMinute = playerStats.cs / Math.max(1, 15); // Assuming 15 minutes for demo
+  const kda = stats.deaths === 0 ? stats.kills + stats.assists : (stats.kills + stats.assists) / stats.deaths;
+  const minutes = elapsed / 60;
+  const csPerMin = minutes >= 1 ? (stats.cs / minutes).toFixed(1) : '–';
+  const totalEnemy = Object.values(enemyDeaths).reduce((a, b) => a + b, 0);
 
   return (
-    <div className="grid lg:grid-cols-2 gap-4">
-      {/* Player Stats */}
-      <Card className="p-4 bg-gradient-to-br from-card to-card/50 border-primary/20">
-        <h2 className="text-xl font-bold mb-4 text-success">Your Performance</h2>
-        
-        <div className="space-y-6">
-          {/* KDA */}
-          <div className="grid grid-cols-3 gap-4">
-            {(['kills', 'deaths', 'assists'] as const).map((stat) => (
-              <div key={stat} className="text-center">
-                <label className="block text-sm font-medium text-muted-foreground mb-2 capitalize">
-                  {stat}
-                </label>
-                <div className="flex items-center justify-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => updateStat(stat, false)}
-                    className="w-8 h-8 p-0"
-                  >
-                    <Minus className="w-4 h-4" />
-                  </Button>
-                  <span className={`text-2xl font-bold w-12 ${
-                    stat === 'kills' ? 'text-success' : 
-                    stat === 'deaths' ? 'text-destructive' : 
-                    'text-accent'
-                  }`}>
-                    {playerStats[stat]}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => updateStat(stat, true)}
-                    className="w-8 h-8 p-0"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
+    <div className="grid lg:grid-cols-2 gap-4 h-full">
+      <section className="panel p-5" aria-labelledby="titulo-desempenho">
+        <h2 id="titulo-desempenho" className="panel-title">Seu desempenho</h2>
 
-          {/* CS and Gold */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-2">
-                CS (Creep Score)
-              </label>
-              <Input
-                type="number"
-                value={playerStats.cs}
-                onChange={(e) => setPlayerStats(prev => ({ ...prev, cs: Math.max(0, parseInt(e.target.value) || 0) }))}
-                className="text-center text-lg"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                {csPerMinute.toFixed(1)} CS/min
-              </p>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-2">
-                Gold
-              </label>
-              <Input
-                type="number"
-                value={playerStats.gold}
-                onChange={(e) => setPlayerStats(prev => ({ ...prev, gold: Math.max(0, parseInt(e.target.value) || 0) }))}
-                className="text-center text-lg"
-              />
-            </div>
-          </div>
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          <Stepper label={STAT_LABELS.kills} value={stats.kills} onChange={set('kills')} tone="text-accent" />
+          <Stepper label={STAT_LABELS.deaths} value={stats.deaths} onChange={set('deaths')} tone="text-destructive" />
+          <Stepper label={STAT_LABELS.assists} value={stats.assists} onChange={set('assists')} tone="text-foreground" />
+        </div>
 
-          {/* KDA Display */}
-          <div className="text-center p-4 bg-muted/50 rounded-lg">
-            <div className="flex items-center justify-center gap-2 mb-2">
-              <TrendingUp className="w-5 h-5 text-primary" />
-              <span className="text-lg font-semibold">KDA Ratio</span>
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-4">
+          <div>
+            <div className="text-xs text-muted-foreground">KDA</div>
+            <div className="num text-3xl text-primary">{kda.toFixed(1)}</div>
+          </div>
+          <div>
+            <label htmlFor="cs" className="text-xs text-muted-foreground">Farm (CS)</label>
+            <div className="flex items-baseline gap-2">
+              <input
+                id="cs"
+                type="number"
+                min={0}
+                inputMode="numeric"
+                value={stats.cs}
+                onChange={(e) => set('cs')(Math.max(0, parseInt(e.target.value) || 0))}
+                className="w-20 bg-input border border-border px-2 py-1 num text-2xl text-foreground focus:border-primary outline-none"
+              />
+              <span className="text-xs text-muted-foreground tabular">{csPerMin}/min</span>
             </div>
-            <span className="text-3xl font-bold text-primary">{kda}</span>
           </div>
         </div>
-      </Card>
+      </section>
 
-      {/* Enemy Death Tracker */}
-      <Card className="p-4 bg-gradient-to-br from-card to-card/50 border-primary/20">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold text-destructive">Enemy Deaths</h2>
-          <button
-            onClick={() => setShowHotkeys(!showHotkeys)}
-            className="p-1 text-muted-foreground hover:text-primary transition-colors"
-            title="Show/Hide Hotkeys"
-          >
-            <Keyboard className="w-4 h-4" />
-          </button>
+      <section className="panel p-5" aria-labelledby="titulo-inimigos">
+        <div className="flex items-baseline justify-between">
+          <h2 id="titulo-inimigos" className="panel-title">Mortes inimigas</h2>
+          <span className="text-sm text-muted-foreground">
+            Total <span className="num text-xl text-destructive ml-1">{totalEnemy}</span>
+          </span>
         </div>
-        
-        {showHotkeys && (
-          <div className="mb-4 p-2 bg-muted/50 rounded-md text-xs text-muted-foreground">
-            <div className="grid grid-cols-5 gap-1 text-center">
-              <div><kbd className="px-1 bg-background rounded">1</kbd><br/>Top</div>
-              <div><kbd className="px-1 bg-background rounded">2</kbd><br/>Jung</div>
-              <div><kbd className="px-1 bg-background rounded">3</kbd><br/>Mid</div>
-              <div><kbd className="px-1 bg-background rounded">4</kbd><br/>ADC</div>
-              <div><kbd className="px-1 bg-background rounded">5</kbd><br/>Supp</div>
-            </div>
-          </div>
-        )}
-        
-        <div className="space-y-4">
-          {Object.entries(enemyDeaths).map(([role, deaths]) => (
-            <div
-              key={role}
-              className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border border-border"
-            >
-              <div className="flex items-center gap-3">
-                <Users className="w-5 h-5 text-foreground" />
-                <span className="font-medium capitalize text-foreground">{role}</span>
-              </div>
-              
-              <div className="flex items-center gap-3">
-                <Badge variant={deaths > 3 ? "destructive" : "outline"}>
-                  {deaths} deaths
-                </Badge>
+
+        <ul className="mt-4 space-y-1.5">
+          {ROLES.map((r) => {
+            const n = enemyDeaths[r.id];
+            return (
+              <li key={r.id} className="flex items-center gap-3 py-1">
+                <kbd className="keycap">{r.key}</kbd>
+                <span className="flex-1 text-sm">{r.name}</span>
+                <span className={`num text-xl w-8 text-right ${n > 0 ? 'text-destructive' : 'text-muted-foreground/60'}`}>{n}</span>
                 <div className="flex gap-1">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => updateEnemyDeath(role, false)}
-                    className="w-8 h-8 p-0"
-                  >
-                    <Minus className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    variant="enemy"
-                    size="sm"
-                    onClick={() => updateEnemyDeath(role, true)}
-                    className="w-8 h-8 p-0"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </Button>
+                  <button className="w-7 h-7 grid place-items-center border border-border text-muted-foreground hover:text-foreground transition" onClick={() => bumpEnemy(r.id, -1)} aria-label={`Diminuir mortes do ${r.name}`}>
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <button className="w-7 h-7 grid place-items-center border border-destructive/60 bg-destructive/15 text-destructive hover:bg-destructive/25 transition" onClick={() => bumpEnemy(r.id, 1)} aria-label={`Somar morte do ${r.name}`}>
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-6 p-4 bg-muted/30 rounded-lg">
-          <div className="flex items-center justify-between">
-            <span className="text-lg font-semibold">Total Enemy Deaths:</span>
-            <span className="text-2xl font-bold text-destructive">
-              {Object.values(enemyDeaths).reduce((sum, deaths) => sum + deaths, 0)}
-            </span>
-          </div>
-        </div>
-      </Card>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </div>
   );
 }

@@ -1,105 +1,60 @@
-import { useState, useEffect } from 'react';
-import { Card } from '@/components/ui/card';
-import { Clock } from 'lucide-react';
+import { Play, RotateCcw } from 'lucide-react';
+import { formatClock, useGameClock } from '@/context/GameClock';
+import { FIRST_SPAWNS } from '@/data/objectives';
 
-export function GameTimer() {
-  const [gameStartTime, setGameStartTime] = useState<number | null>(null);
-  const [currentTime, setCurrentTime] = useState(Date.now());
+export function GameTimer({ compact = false }: { compact?: boolean }) {
+  const { elapsed, running, start, reset, adjust } = useGameClock();
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentTime(Date.now());
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  const startGame = () => {
-    setGameStartTime(Date.now());
-  };
-
-  const resetGame = () => {
-    setGameStartTime(null);
-  };
-
-  const getGameTime = () => {
-    if (!gameStartTime) return '00:00';
-    
-    const elapsed = Math.floor((currentTime - gameStartTime) / 1000);
-    const minutes = Math.floor(elapsed / 60);
-    const seconds = elapsed % 60;
-    
-    return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-  };
-
-  const getNextObjectives = () => {
-    if (!gameStartTime) return [];
-    
-    const elapsed = Math.floor((currentTime - gameStartTime) / 1000);
-    const objectives = [];
-    
-    // First dragon spawns at 5:00
-    if (elapsed < 300) {
-      objectives.push({ name: 'First Dragon', time: 300 - elapsed });
-    }
-    
-    // Herald spawns at 8:00
-    if (elapsed < 480) {
-      objectives.push({ name: 'Herald', time: 480 - elapsed });
-    }
-    
-    // Baron spawns at 20:00
-    if (elapsed < 1200) {
-      objectives.push({ name: 'Baron', time: 1200 - elapsed });
-    }
-    
-    return objectives.sort((a, b) => a.time - b.time).slice(0, 2);
-  };
+  const upcoming = FIRST_SPAWNS.filter((o) => o.at > elapsed);
 
   return (
-    <Card className="p-4 bg-gradient-to-br from-card to-card/50 border-primary/20">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <Clock className="w-5 h-5 text-primary" />
-          <h3 className="font-semibold text-primary">Game Timer</h3>
-        </div>
-        <div className="flex gap-2">
-          {!gameStartTime ? (
-            <button
-              onClick={startGame}
-              className="px-3 py-1 text-sm bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
-            >
-              Start Game
-            </button>
-          ) : (
-            <button
-              onClick={resetGame}
-              className="px-3 py-1 text-sm bg-destructive text-destructive-foreground rounded-md hover:bg-destructive/90 transition-colors"
-            >
-              Reset
-            </button>
-          )}
-        </div>
+    <section className={`panel ${compact ? 'p-3' : 'p-5'}`} aria-labelledby="titulo-partida">
+      <div className="flex items-center justify-between">
+        <h2 id="titulo-partida" className="panel-title">Partida</h2>
+        {running ? (
+          <button onClick={reset} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-destructive transition">
+            <RotateCcw className="w-3.5 h-3.5" /> Zerar
+          </button>
+        ) : null}
       </div>
-      
-      <div className="text-center">
-        <div className="text-3xl font-mono font-bold text-foreground mb-2">
-          {getGameTime()}
+
+      <div className="mt-3 flex items-end justify-between gap-4">
+        <div
+          className={`num leading-none ${compact ? 'text-4xl' : 'text-6xl'} ${running ? 'text-foreground' : 'text-muted-foreground/60'}`}
+          aria-live="off"
+        >
+          {formatClock(elapsed)}
         </div>
-        
-        {gameStartTime && (
-          <div className="space-y-1">
-            {getNextObjectives().map((obj, index) => (
-              <div key={index} className="text-sm text-muted-foreground flex justify-between">
-                <span>{obj.name}</span>
-                <span className="font-mono">
-                  {Math.floor(obj.time / 60)}:{(obj.time % 60).toString().padStart(2, '0')}
-                </span>
-              </div>
-            ))}
+        {!running ? (
+          <button onClick={start} className="btn-gold !h-10 !px-4">
+            <Play className="w-4 h-4" /> Começar
+          </button>
+        ) : (
+          <div className="flex items-center gap-1" aria-label="Ajustar relógio">
+            <button onClick={() => adjust(-10)} className="keycap !h-8 hover:border-primary" title="Atrasar 10 segundos">−10s</button>
+            <button onClick={() => adjust(10)} className="keycap !h-8 hover:border-primary" title="Adiantar 10 segundos">+10s</button>
           </div>
         )}
       </div>
-    </Card>
+
+      {!compact && (
+        <div className="mt-5 border-t border-border pt-4">
+          <p className="text-xs text-muted-foreground mb-2">
+            {running ? 'Próximos objetivos' : 'Comece junto com o relógio do jogo; ajuste com ±10s se precisar.'}
+          </p>
+          {running && (
+            <ul className="space-y-1.5">
+              {upcoming.length === 0 && <li className="text-sm text-muted-foreground">Todos os objetivos já nasceram.</li>}
+              {upcoming.map((o) => (
+                <li key={o.id} className="flex justify-between text-sm">
+                  <span>{o.name}</span>
+                  <span className="tabular text-primary">em {formatClock(o.at - elapsed)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </section>
   );
 }

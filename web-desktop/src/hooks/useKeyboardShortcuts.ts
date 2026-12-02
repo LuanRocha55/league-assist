@@ -16,10 +16,11 @@ export function useKeyboardShortcuts({
   useEffect(() => {
     const handleKeyPress = (event: KeyboardEvent) => {
       // Ignore if typing in input fields
-      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) {
         return;
       }
 
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       const key = event.key.toLowerCase();
       
       // Objective timers (F1-F3)
@@ -32,10 +33,6 @@ export function useKeyboardShortcuts({
           case 'f2':
             event.preventDefault();
             onObjectiveDeath('dragon');
-            break;
-          case 'f3':
-            event.preventDefault();
-            onObjectiveDeath('herald');
             break;
         }
       }

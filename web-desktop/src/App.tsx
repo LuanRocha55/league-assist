@@ -3,10 +3,11 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HashRouter, Routes, Route } from "react-router-dom";
-import Index from "./pages/Index"; // Sua página principal atual
+import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import HomePage from "../HomePage";
 import OverlayPage from "../OverlayPage";
+import { GameClockProvider } from "@/context/GameClock";
 
 const queryClient = new QueryClient();
 
@@ -15,6 +16,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
+      <GameClockProvider>
       <HashRouter>
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -24,6 +26,7 @@ const App = () => (
           <Route path="*" element={<NotFound />} />
         </Routes>
       </HashRouter>
+      </GameClockProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

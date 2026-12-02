@@ -1,8 +1,21 @@
 # League Assist
 
-Assistente para League of Legends: overlay com timers de objetivos, feitiços de invocador, builds rápidas e estatísticas da partida.
+Painel para usar ao lado de uma partida de League of Legends, todo em português e controlado por atalhos de teclado.
 
-**Abrir no navegador:** https://luanrocha55.github.io/league-assist/#/dashboard (no navegador funciona o painel com timers manuais; o overlay é só na versão de desktop)
+**Abrir no navegador:** https://luanrocha55.github.io/league-assist/
+
+## O que faz
+
+- **Relógio da partida:** começa junto com o jogo, ajusta em ±10 s e mostra quando nascem Dragão (5:00), Arauto (15:00) e Barão (20:00).
+- **Renascimento de objetivos:** `F1` Barão e `F2` Dragão iniciam a contagem até o objetivo voltar, com aviso nos últimos 30 s.
+- **Feitiços de invocador:** `Q`/`W` para os seus e `A`/`S` para os do adversário de rota. Dá para trocar o feitiço de cada espaço; nome, ícone e recarga vêm do Data Dragon da Riot.
+- **Placar:** abates, mortes, assistências, KDA e farm por minuto (calculado com o relógio da partida); `1`–`5` somam mortes por rota inimiga.
+- **Consultar campeão:** busca qualquer campeão e mostra as recargas de P, Q, W, E e R do patch atual, em português.
+- **Modo compacto:** janela arrastável com relógio, objetivos e feitiços. No app de desktop (Electron) ela abre sobre o jogo.
+
+Os tempos de objetivos estão em `web-desktop/src/data/objectives.ts` (temporada 2026); ajuste ali quando a Riot mudar.
+
+League Assist é um projeto de fã, sem vínculo com a Riot Games.
 
 > Recuperado do backup de 27/02/2026 (SharePoint). Projeto pausado.
 
